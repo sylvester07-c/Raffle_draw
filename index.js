@@ -1,14 +1,47 @@
- var initialNames = ['Mummy', 'Daddy', 'Sylvia', 'Stepheany', 'Blessing', 'Glory', 'Praise', 'Grace', 'Peace', 'Riches'];
+var initialNames = ['Mummy', 'Daddy', 'Sylvia', 'Stepheany', 'Blessing', 'Glory', 'Praise', 'Grace', 'Peace', 'Riches'];
         var remainingNames = [];
         var drawnNames = [];
-        var isDrawing = false;
+        var db = null;
 
-        function copyArray(arr) {
-            var newArr = [];
-            for (var i = 0; i < arr.length; i++) {
-                newArr.push(arr[i]);
-            }
-            return newArr;
+         // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDW1CufMSCkRpcpXqMJkpC1PXtcN713uaM",
+  authDomain: "raffle-draw-app-de867.firebaseapp.com",
+  projectId: "raffle-draw-app-de867",
+  storageBucket: "raffle-draw-app-de867.firebasestorage.app",
+  messagingSenderId: "110652241836",
+  appId: "1:110652241836:web:9c7cca35633bcc3d3b6c09",
+  measurementId: "G-157XL2YB7Y"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+
+        function loadRaffleData() {
+            db.ref('raffle').on('value', function(snapshot) {
+                if (snapshot.exists()) {
+                    var data = snapshot.val();
+                    drawnNames = data.drawnNames || [];
+                    remainingNames = data.remainingNames || [];
+                } else {
+                    drawnNames = [];
+                    remainingNames = initialNames.slice();
+                    db.ref('raffle').set({
+                        remainingNames: remainingNames,
+                        drawnNames: drawnNames
+                    });
+                }
+                renderNames();
+                renderDrawnNames();
+                document.getElementById('loadingMsg').classList.add('hidden');
+            });
         }
 
         function renderNames() {
@@ -25,13 +58,7 @@
                 var card = document.createElement('div');
                 card.className = 'name-card';
                 
-                var isDrawn = false;
-                for (var j = 0; j < drawnNames.length; j++) {
-                    if (drawnNames[j] === name) {
-                        isDrawn = true;
-                        break;
-                    }
-                }
+                var isDrawn = drawnNames.indexOf(name) !== -1;
                 
                 if (isDrawn) {
                     card.classList.add('disabled');
@@ -40,7 +67,9 @@
                 card.textContent = name;
                 card.onclick = (function(n) {
                     return function() {
-                        selectName(n);
+                        if (!isDrawn) {
+                            selectName(n);
+                        }
                     };
                 })(name);
                 grid.appendChild(card);
@@ -71,50 +100,37 @@
         }
 
         function selectName(name) {
-            var isAlreadyDrawn = false;
-            for (var i = 0; i < drawnNames.length; i++) {
-                if (drawnNames[i] === name) {
-                    isAlreadyDrawn = true;
-                    break;
-                }
-            }
-            
-            if (isAlreadyDrawn) return;
+            if (drawnNames.indexOf(name) !== -1) return;
 
             var winnerDisplay = document.getElementById('winnerDisplay');
             var winnerName = document.getElementById('winnerName');
             winnerDisplay.classList.remove('hidden');
             winnerName.textContent = name;
 
-            var nameIndex = -1;
+            var newRemaining = [];
             for (var i = 0; i < remainingNames.length; i++) {
-                if (remainingNames[i] === name) {
-                    nameIndex = i;
-                    break;
+                if (remainingNames[i] !== name) {
+                    newRemaining.push(remainingNames[i]);
                 }
             }
-            
-            if (nameIndex !== -1) {
-                remainingNames.splice(nameIndex, 1);
-            }
-            
+            remainingNames = newRemaining;
             drawnNames.push(name);
 
-            renderNames();
-            renderDrawnNames();
+            db.ref('raffle').set({
+                remainingNames: remainingNames,
+                drawnNames: drawnNames
+            });
         }
 
         function resetRaffle() {
-            remainingNames = copyArray(initialNames);
+            remainingNames = initialNames.slice();
             drawnNames = [];
-            isDrawing = false;
-
             document.getElementById('winnerDisplay').classList.add('hidden');
-            document.getElementById('drawBtn').disabled = false;
-
-            renderNames();
-            renderDrawnNames();
+            
+            db.ref('raffle').set({
+                remainingNames: remainingNames,
+                drawnNames: drawnNames
+            });
         }
 
-        remainingNames = copyArray(initialNames);
-        renderNames();
+        loadRaffleData();
