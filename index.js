@@ -134,3 +134,4 @@ const analytics = getAnalytics(app);
         }
 
         loadRaffleData();
+        console.log('valid');
