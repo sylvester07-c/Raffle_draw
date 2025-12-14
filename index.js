@@ -1,4 +1,4 @@
-        var initialNames = ['Mummy', 'Daddy', 'Sylvia', 'Stepheany', 'Blessing', 'Glory', 'Praise', 'Grace', 'Peace', 'Riches'];
+ var initialNames = ['Mummy', 'Daddy', 'Sylvia', 'Stepheany', 'Blessing', 'Glory', 'Praise', 'Grace', 'Peace', 'Riches'];
         var remainingNames = [];
         var drawnNames = [];
         var isDrawing = false;
@@ -16,15 +16,33 @@
             grid.innerHTML = '';
 
             if (remainingNames.length === 0) {
-                grid.innerHTML = '<div class="empty-message">All participants have been drawn!</div>';
+                grid.innerHTML = '<div class="empty-message">All participants have been selected!</div>';
                 return;
             }
 
-            for (var i = 0; i < remainingNames.length; i++) {
-                var name = remainingNames[i];
+            for (var i = 0; i < initialNames.length; i++) {
+                var name = initialNames[i];
                 var card = document.createElement('div');
                 card.className = 'name-card';
+                
+                var isDrawn = false;
+                for (var j = 0; j < drawnNames.length; j++) {
+                    if (drawnNames[j] === name) {
+                        isDrawn = true;
+                        break;
+                    }
+                }
+                
+                if (isDrawn) {
+                    card.classList.add('disabled');
+                }
+                
                 card.textContent = name;
+                card.onclick = (function(n) {
+                    return function() {
+                        selectName(n);
+                    };
+                })(name);
                 grid.appendChild(card);
             }
 
@@ -52,39 +70,38 @@
             }
         }
 
-        function drawName() {
-            if (remainingNames.length === 0 || isDrawing) return;
-
-            isDrawing = true;
-            var drawBtn = document.getElementById('drawBtn');
-            drawBtn.disabled = true;
+        function selectName(name) {
+            var isAlreadyDrawn = false;
+            for (var i = 0; i < drawnNames.length; i++) {
+                if (drawnNames[i] === name) {
+                    isAlreadyDrawn = true;
+                    break;
+                }
+            }
+            
+            if (isAlreadyDrawn) return;
 
             var winnerDisplay = document.getElementById('winnerDisplay');
             var winnerName = document.getElementById('winnerName');
             winnerDisplay.classList.remove('hidden');
+            winnerName.textContent = name;
 
-            var spins = 0;
-            var spinInterval = setInterval(function() {
-                var randomIndex = Math.floor(Math.random() * remainingNames.length);
-                winnerName.textContent = remainingNames[randomIndex];
-                spins = spins + 1;
-
-                if (spins > 20) {
-                    clearInterval(spinInterval);
-                    var finalIndex = Math.floor(Math.random() * remainingNames.length);
-                    var selectedName = remainingNames[finalIndex];
-                    winnerName.textContent = selectedName;
-
-                    remainingNames.splice(finalIndex, 1);
-                    drawnNames.push(selectedName);
-
-                    renderNames();
-                    renderDrawnNames();
-
-                    isDrawing = false;
-                    drawBtn.disabled = false;
+            var nameIndex = -1;
+            for (var i = 0; i < remainingNames.length; i++) {
+                if (remainingNames[i] === name) {
+                    nameIndex = i;
+                    break;
                 }
-            }, 100);
+            }
+            
+            if (nameIndex !== -1) {
+                remainingNames.splice(nameIndex, 1);
+            }
+            
+            drawnNames.push(name);
+
+            renderNames();
+            renderDrawnNames();
         }
 
         function resetRaffle() {
